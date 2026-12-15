@@ -621,7 +621,7 @@ public final class Board {
         }
         // Sort the positions so that a seeded Random always picks the same cell
         empty.sort(Comparator.comparingInt(Position::row).thenComparingInt(Position::col));
-        Position position = empty.get(random.nextInt(empty.size() - 1));
+        Position position = empty.get(random.nextInt(empty.size()));
         int value = random.nextInt(10) > 8 ? 4 : 2;
         grid[position.row()][position.col()] = new Cell(value);
         emptyCount--;
