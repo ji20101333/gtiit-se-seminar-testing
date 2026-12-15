@@ -490,7 +490,8 @@ public final class Board {
             List<Cell> merged = new ArrayList<>();
             int i = 0;
             while (i < tiles.size()) {
-                if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))) {
+                if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))
+                        && tiles.get(i).getValue() < Cell.MAX_VALUE) {
                     Cell mergedCell = tiles.get(i).mergeWith(tiles.get(i + 1));
                     merged.add(mergedCell);
                     score += mergedCell.getValue();
@@ -534,7 +535,8 @@ public final class Board {
             boolean lastWasMerged = false;
             for (Cell tile : tiles) {
                 int last = merged.size() - 1;
-                if (last >= 0 && !lastWasMerged && merged.get(last).canMergeWith(tile)) {
+                if (last >= 0 && !lastWasMerged && merged.get(last).canMergeWith(tile)
+                        && merged.get(last).getValue() < Cell.MAX_VALUE) {
                     Cell mergedCell = merged.get(last).mergeWith(tile);
                     merged.set(last, mergedCell);
                     score += mergedCell.getValue();
@@ -582,7 +584,8 @@ public final class Board {
             List<Cell> merged = new ArrayList<>();
             int i = 0;
             while (i < tiles.size()) {
-                if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))) {
+                if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))
+                        && tiles.get(i).getValue() < Cell.MAX_VALUE) {
                     Cell mergedCell = tiles.get(i).mergeWith(tiles.get(i + 1));
                     merged.add(mergedCell);
                     score += mergedCell.getValue();
