@@ -8,7 +8,7 @@ Team members:
 |---|---|---|---|---|---|
 | `randoop-v1` | no | 1804 | 0 | 795 | 0 — the stub `repOK()` returns `true`, so Randoop cannot see invariant violations yet |
 | `randoop-v2` | yes | 1555 | 79 | 671 | 3 (copy constructor, `moveRight`, `setCell`) |
-| After the fixes (`lab2-final`) | yes | | | | |
+| After the fixes (`lab2-final`) | yes | 2000 | 0 | 1024 | 0 |
 
 In `randoop-v1`, the 795 regression tests are 20,439 lines in total: 5 to 162 lines per test, 18 lines for the median test, 23.7 on average. They record return values and object state with `assertTrue` (5,019 times), `assertEquals` (791), `assertNotNull` (165) and `fail` (214), and the expected exceptions described below. There is no `ErrorTest` file: without a real `repOK()`, no generated sequence violated a contract that Randoop checks (equality, hash code, `toString`, unexpected exceptions).
 
@@ -130,7 +130,17 @@ replaced by `scoreNeverDecreasesAndStaysAMultipleOfFour`.
 
 | Issue | Summary | Class and method | Found by (Randoop, property, unit test) | Regression test |
 |---|---|---|---|---|
-| #1 | | | | |
+| #10 | `Cell(int)` accepts `Integer.MIN_VALUE` | `Cell.Cell(int)` | property (`constructorAcceptsExactlyZeroAndPowersOfTwoAtLeastTwo` with `BoundaryIntGenerator`) | `CellTest$Lab2Regressions.constructorRejectsIntegerMinValue` |
+| #11 | `equals` throws `ClassCastException` for an object of another type | `Board.equals(Object)` | Randoop v1 expected exception; Lab 1 unit test; property | `BoardTest$Lab2Regressions.equalsReturnsFalseForAnotherType` |
+| #12 | `addRandomTile` uses `empty.size() - 1` as the bound: throws with one empty cell, never picks the last empty position, and makes `new Board(1, seed)` throw | `Board.addRandomTile()` | Randoop v1 expected exception; Lab 1 unit tests; properties | `BoardTest$Lab2Regressions.addRandomTileFillsTheOnlyEmptyCell`, `addRandomTileCanChooseTheLastEmptyPosition` |
+| #13 | Copy constructor does not copy `maxValue` | `Board.Board(Board)` | Randoop v2 error tests; repOK unit test; property | `BoardTest$Lab2Regressions.copyConstructorCopiesMaxValue` |
+| #14 | `setCell` does not keep `emptyCount` and `maxValue` up to date | `Board.setCell(int, int, Cell)` | Randoop v2 error tests; repOK unit test; property | `BoardTest$Lab2Regressions.setCellKeepsTheDerivedValuesUpToDate` |
+| #15 | `moveRight` does not update `maxValue` after a merge | `Board.moveRight()` | Randoop v2 error tests; properties | `BoardTest$Lab2Regressions.moveRightUpdatesMaxValue` |
+| #16 | `moveLeft` refuses to merge tiles of 1024 or more | `Board.moveLeft()` | property (`movingLeftIsTheMirrorOfMovingRight`) after improving the generator | `BoardTest$Lab2Regressions.moveLeftMerges1024Tiles` |
+| #17 | Moves throw `IllegalArgumentException` when two `MAX_VALUE` tiles collide | `Board.moveRight()`, `moveUp()`, `moveDown()` | properties with the improved generator (`movingUpIsTheMirrorOfMovingDown`, `movesKeepTheSumOfTheTiles`, `moveReturnsTrueExactlyWhenTheBoardChanges`) | `BoardTest$Lab2Regressions.movesDoNotThrowOnTwoMaxTiles` |
+
+Each fault was confirmed with `jdb` (breakpoint in the method, values of the fields inspected); the
+observations are in the corresponding issue under "Fault, error and failure".
 
 ## 6. Which technique found which bug
 
@@ -138,23 +148,57 @@ Mark each cell with "yes", "no", or "only after ..." (for instance, "only after 
 
 | Bug (issue) | Your Lab 1 tests | Randoop without repOK | Randoop with repOK | Your properties |
 |---|---|---|---|---|
-| #1 | | | | |
+| #10 | no | no | no | yes (needed `BoundaryIntGenerator` for `Integer.MIN_VALUE`) |
+| #11 | yes | yes (as an expected exception in regression tests) | yes (still only as an expected exception) | yes |
+| #12 | yes | yes (as an expected exception in regression tests) | yes (still only as an expected exception) | yes |
+| #13 | no | no | yes (34 error tests) | yes |
+| #14 | no | no | yes (4 error tests) | yes |
+| #15 | no | no | yes (41 error tests) | yes |
+| #16 | no | no | no | only after improving the generator (and after fixing #15) |
+| #17 | no | no | no | only after improving the generator (to produce `MAX_VALUE` tiles) |
 
 ## 7. Regression (Phase 5)
 
 How many of the regression tests generated in `randoop-v2` failed on your fixed code? Group the failures by
 cause, and say for each group whether it is a regression or a frozen bug.
 
+192 of the 671 regression tests generated in `randoop-v2` failed on the fixed code. All 79 error tests
+of `randoop-v2` passed.
+
 | Cause | Failing tests | Regression or frozen bug? |
 |---|---|---|
-| | | |
+| `Board.equals` now returns `false` instead of throwing `ClassCastException` for a non-`Board` argument (issue #11) | 32 | Frozen bug (#11): the tests expected the buggy exception. |
+| `addRandomTile` no longer throws `IllegalArgumentException: bound must be positive` when one cell is empty or the board is 1 x 1 (issue #12) | 13 | Frozen bug (#12): the tests expected the buggy exception. |
+| Seeded boards and `addRandomTile` sequences differ because the corrected bound `nextInt(empty.size())` consumes the random stream differently from `nextInt(empty.size() - 1)` (issue #12): 86 `true != false`, 39 `toString`, 13 numeric, 9 `false != true` | 147 | Frozen bug (#12): the tests recorded exact outputs of the buggy random draw. No specified behaviour changed — `Board(int, long)` is still reproducible for the same size and seed — so this is not a regression. |
+| **Total** | **192 of 671** | **None is a regression.** |
+
+To check the attribution, each fix was reverted in turn in a temporary worktree. Reverting #12 alone left
+only the 32 `equals` failures; reverting #11 alone made 18 of the 32 pass and moved the rest to later
+assertions; reverting #10, #13, #14, #15, #16 or #17 alone did not reduce the count, because #12's change
+of the random stream already explains those failures. The 177 tests/properties of `mvn test` all pass on
+the fixed code.
+
+**New suite on the fixed code.** Running `scripts/run-randoop.sh` again produced 2,000 sequences, 0 error
+tests and 1,024 regression tests (3 files); `mvn clean test -Prandoop` runs all 1,201 tests with 0 failures.
 
 ## 8. Reflection
 
-Answer briefly.
+**1. Which bugs did Randoop find without `repOK()`? Which ones only with it? Why could the others escape it?**
 
-1. Which bugs did Randoop find without `repOK()`? Which ones only with it? Why could the others escape it?
-2. Which bugs did only your properties find? What did the property, or the generator, need for that?
-3. Did a generator change make a property fail that had passed before? What did your measurements show?
-4. Did one of your properties turn out to be wrong? How did you notice?
-5. Which technique would you use first on similar code, and why?
+ANSWER: Without `repOK()` Randoop produced no error tests (the stub returned `true`), so nothing was flagged automatically; reading its expected exceptions in the regression tests revealed #11 (`Board.equals` threw `ClassCastException`, recorded 35 times) and #12 (`bound must be positive`, 9 times). With `repOK()` Randoop found #13, #14 and #15 (79 error tests: 34 copy constructor, 41 `moveRight`, 4 `setCell`), while #11 and #12 still appeared only as expected exceptions. The others escaped because Randoop could not generate the inputs: it builds boards only with `new Board(int, long)`, which adds small random tiles and never produces `Integer.MIN_VALUE` (#10), adjacent 1024 tiles (#16) or `MAX_VALUE` tiles (#17); its `setCell` only receives cells built from its small int literals. Moreover `repOK()` checks only the invariant, so a behaviour that violates the rules while keeping the representation valid (#16) cannot be detected by it.
+
+**2. Which bugs did only your properties find? What did the property, or the generator, need for that?**
+
+ANSWER: #10, #16 and #17 were found only by the properties (the properties also independently found #11–#15). #10 needed the property `constructorAcceptsExactlyZeroAndPowersOfTwoAtLeastTwo` and `BoundaryIntGenerator`, because `Integer.MIN_VALUE` is one specific int that neither the built-in int generator nor `CellGenerator` (valid cells only) produces. #16 needed the improved `GridGenerator` to produce boards with adjacent 1024/2048 tiles (13.1% of 1,000 grids; the sample generator stopped at 16) and a metamorphic property, `movingLeftIsTheMirrorOfMovingRight`, since no invariant or sum property notices a merge that is simply skipped. #17 needed the improved generator to produce `MAX_VALUE` tiles (31.2% of generated cells are >= 4096; the sample maximum was 2048) together with move properties.
+
+**3. Did a generator change make a property fail that had passed before? What did your measurements show?**
+
+ANSWER: No property failed only because of a generator change on code that satisfied it, but the generator change made previously unreachable failures reachable. Once #15 was fixed, `movingLeftIsTheMirrorOfMovingRight` passes with the sample generator (the largest tile is 16, so a 1024 pair cannot occur) and fails with the improved generator on a 1024 pair. The measurements show what changed: the sample `GridGenerator` produced only 4 x 4 grids with values <= 16, 0 winning grids, 0 losing grids and 0 adjacent 1024 pairs; the improved one produces all sizes 1..10, 439/1000 winning grids, 139/1000 losing grids and 131/1000 grids with an adjacent 1024 pair. The improved `CellGenerator` produces 31 distinct values up to 2<sup>30</sup> (sample: 12 values up to 2048) and 312/1000 values >= 4096 (sample: 0). `BoundaryIntGenerator` makes `Integer.MIN_VALUE` reachable in the same way.
+
+**4. Did one of your properties turn out to be wrong? How did you notice?**
+
+ANSWER: Yes. `scoreGrowsByTheIncreaseInTheTileSum` assumed that a merge raises the sum of the tiles by the merged value. junit-quickcheck failed and shrank the counterexample to a 3 x 3 grid with two 2s in a column moving DOWN: the score grew by 4 while the sum stayed 8 (2 + 2 becomes 4, so a merge preserves the sum). The sample property `movesKeepTheSumOfTheTiles` states the correct relation; I replaced the wrong property with `scoreNeverDecreasesAndStaysAMultipleOfFour`. I also had to add the precondition `a.getValue() < Cell.MAX_VALUE` to `mergeWithDoublesTheValueAndLeavesBothCellsUnchanged`, because two `MAX_VALUE` cells satisfy `canMergeWith` but `mergeWith` must reject a result above `MAX_VALUE`.
+
+**5. Which technique would you use first on similar code, and why?**
+
+ANSWER: I would start with a representation invariant and Randoop. Writing `repOK()` is quick, and one run found three of the derived-value bugs (#13, #14, #15) as small automated error tests before any property was written. Then I would use property-based testing with generators aimed at edge cases and metamorphic relations, because it found the bugs Randoop could not reach (#10, #16, #17) and shrinks failures to minimal examples. Finally I would add one small JUnit regression test per bug so the fixed behaviour stays protected by `mvn test`.
