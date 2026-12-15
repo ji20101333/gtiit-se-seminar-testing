@@ -6,15 +6,23 @@ Team members:
 
 | Run (tag) | repOK written? | Sequences | Error tests | Regression tests | Distinct problems revealed by the error tests |
 |---|---|---|---|---|---|
-| `randoop-v1` | no | | | | |
+| `randoop-v1` | no | 1804 | 0 | 795 | 0 — the stub `repOK()` returns `true`, so Randoop cannot see invariant violations yet |
 | `randoop-v2` | yes | | | | |
-| After the fixes (`final`) | yes | | | | |
+| After the fixes (`lab2-final`) | yes | | | | |
+
+In `randoop-v1`, the 795 regression tests are 20,439 lines in total: 5 to 162 lines per test, 18 lines for the median test, 23.7 on average. They record return values and object state with `assertTrue` (5,019 times), `assertEquals` (791), `assertNotNull` (165) and `fail` (214), and the expected exceptions described below. There is no `ErrorTest` file: without a real `repOK()`, no generated sequence violated a contract that Randoop checks (equality, hash code, `toString`, unexpected exceptions).
 
 Exceptions that Randoop recorded as expected in `randoop-v1`, and whether the specification really allows them:
 
 | Exception | Method | Expected, according to the specification? |
 |---|---|---|
-| | | |
+| `IllegalArgumentException` | `Cell(int)` for a value that is not 0 or a power of two >= 2 (18 tests) | Yes: the constructor documents it. |
+| `IllegalArgumentException` | `Cell.mergeWith` on empty or unequal cells (46 tests) | Yes: it documents the exception. |
+| `IllegalArgumentException` | `Board(int, long)` with a size <= 0 (16 tests) | Yes: the constructor documents it. |
+| `IllegalArgumentException`, message `bound must be positive` | `Board(int, long)` with size 1 (8 tests) and `Board.addRandomTile()` when exactly one cell is empty (1 test) | **No.** A 1 x 1 board "holds only one tile" and `addRandomTile()` must add a tile while a cell is empty. The exception comes from `nextInt(empty.size() - 1)`, which is `nextInt(0)` when one cell is empty. |
+| `IndexOutOfBoundsException` | `Board.getCell` and `Board.setCell` for a position outside the board (81 tests) | Yes: both methods document it. |
+| `NullPointerException` | `Cell.canMergeWith(null)`, `Cell.mergeWith(null)` and `new Board((Board) null)` (9 tests) | Yes: all three document it. |
+| `ClassCastException` | `Board.equals(Object)` when the argument is not a `Board` (35 tests) | **No.** `equals` must return `false` for an object of another class; it must not throw. The cast `(Board) o` happens before any type test. |
 
 ## 2. Representation invariants
 
