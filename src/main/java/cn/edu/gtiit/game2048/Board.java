@@ -38,9 +38,20 @@ import randoop.CheckRep;
  * ({@link #hasEmptyCells()}, {@link #isFull()}, {@link #getMaxValue()},
  * {@link #isWinningBoard()} and {@link #isLosingBoard()}) do not scan the grid.
  *
- * <p>Representation invariant: TODO (Lab 2). Write it here, and check it in
- * {@link #repOK()}. It must include everything that the documentation of the fields
- * promises, and anything else that holds for every valid board.
+ * <p>Representation invariant:
+ * <ul>
+ *   <li>{@code size > 0}.</li>
+ *   <li>{@code grid} is non-null and has exactly {@code size} rows; every row is non-null
+ *       and has exactly {@code size} cells.</li>
+ *   <li>Every cell in {@code grid} is non-null and satisfies {@link Cell#repOK()}.</li>
+ *   <li>{@code random} is non-null.</li>
+ *   <li>{@code score >= 0} and {@code score} is a multiple of 4: the score starts at 0 and
+ *       only increases by the value of a merged tile, which is a power of two of at least
+ *       4.</li>
+ *   <li>{@code emptyCount} equals the number of empty cells in {@code grid}.</li>
+ *   <li>{@code maxValue} equals the largest value in {@code grid}, or 0 if every cell is
+ *       empty.</li>
+ * </ul>
  *
  * <p>This class is not thread-safe.
  */
@@ -628,8 +639,36 @@ public final class Board {
      */
     @CheckRep
     public boolean repOK() {
-        // TODO (Lab 2): check the representation invariant of the board.
-        return true;
+        if (size <= 0) {
+            return false;
+        }
+        if (grid == null || grid.length != size) {
+            return false;
+        }
+        if (random == null) {
+            return false;
+        }
+        if (score < 0 || score % 4 != 0) {
+            return false;
+        }
+        int countedEmpty = 0;
+        int countedMax = 0;
+        for (int r = 0; r < size; r++) {
+            if (grid[r] == null || grid[r].length != size) {
+                return false;
+            }
+            for (int c = 0; c < size; c++) {
+                Cell cell = grid[r][c];
+                if (cell == null || !cell.repOK()) {
+                    return false;
+                }
+                if (cell.isEmpty()) {
+                    countedEmpty++;
+                }
+                countedMax = Math.max(countedMax, cell.getValue());
+            }
+        }
+        return countedEmpty == emptyCount && countedMax == maxValue;
     }
 
     // ======================= OBJECT METHODS =======================

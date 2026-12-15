@@ -111,8 +111,7 @@ public final class Cell {
      */
     @CheckRep
     public boolean repOK() {
-        // TODO (Lab 2): check the representation invariant stated in the class documentation.
-        return true;
+        return value == 0 || (value >= 2 && Integer.bitCount(value) == 1);
     }
 
     /**

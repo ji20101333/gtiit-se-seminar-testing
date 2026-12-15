@@ -181,4 +181,29 @@ class CellTest {
         assertEquals("2", new Cell(2).toString());
         assertEquals("2048", new Cell(2048).toString());
     }
+
+    @Nested
+    @DisplayName("repOK")
+    class RepOK {
+
+        @Test
+        @DisplayName("the empty cell and every valid tile satisfy the invariant")
+        void acceptsEveryValidCell() {
+            assertTrue(Cell.EMPTY.repOK());
+            assertTrue(new Cell(0).repOK());
+            for (int exponent = 1; exponent <= 30; exponent++) {
+                assertTrue(new Cell(1 << exponent).repOK(),
+                        "value " + (1 << exponent) + " should satisfy the invariant");
+            }
+        }
+
+        @Test
+        @DisplayName("repOK does not change the cell")
+        void doesNotChangeTheCell() {
+            Cell cell = new Cell(64);
+            assertTrue(cell.repOK());
+            assertEquals(64, cell.getValue());
+            assertTrue(cell.repOK());
+        }
+    }
 }

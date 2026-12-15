@@ -1428,4 +1428,65 @@ class BoardTest {
             assertTrue(merged.toString().startsWith("Score: 4"), merged.toString());
         }
     }
+
+    @Nested
+    @DisplayName("repOK")
+    class RepOK {
+
+        @Test
+        @DisplayName("accepts boards built by every constructor and factory")
+        void acceptsBoardsBuiltInEveryWay() {
+            assertTrue(new Board().repOK());
+            assertTrue(new Board(3, new Random(42)).repOK());
+            assertTrue(new Board(4, new Random(7)).repOK());
+            assertTrue(Board.of(new int[][]{
+                    {2, 0, 4},
+                    {0, 8, 0},
+                    {16, 0, 32},
+            }).repOK());
+            assertTrue(Board.of(new int[][]{{0}}).repOK());
+            assertTrue(Board.of(new int[][]{{2}}).repOK());
+            assertTrue(new Board(Board.of(new int[][]{{2, 4}, {8, 16}})).repOK());
+        }
+
+        @Test
+        @DisplayName("accepts a board after every move, a random tile and setCell")
+        void acceptsBoardsAfterEveryOperation() {
+            int[][] values = {
+                    {2, 2, 4, 4},
+                    {0, 0, 8, 8},
+                    {2, 0, 0, 4},
+                    {4, 8, 16, 0},
+            };
+            for (Board.Direction direction : Board.Direction.values()) {
+                Board board = Board.of(values, new Random(1));
+                board.move(direction);
+                assertTrue(board.repOK(), "after moving " + direction);
+            }
+            Board board = Board.of(values, new Random(2));
+            assertTrue(board.addRandomTile());
+            assertTrue(board.repOK(), "after addRandomTile");
+            board.setCell(0, 0, new Cell(1024));
+            board.setCell(0, 1, Cell.EMPTY);
+            assertTrue(board.repOK(), "after setCell");
+        }
+
+        @Test
+        @DisplayName("repOK does not change the board")
+        void doesNotChangeTheBoard() {
+            Board board = Board.of(new int[][]{{2, 0}, {0, 4}}, new Random(3));
+            board.moveLeft();
+            int[][] before = valuesOf(board);
+            int score = board.getScore();
+            int max = board.getMaxValue();
+            int empty = board.getEmptyPositions().size();
+
+            assertTrue(board.repOK());
+
+            assertArrayEquals(before, valuesOf(board));
+            assertEquals(score, board.getScore());
+            assertEquals(max, board.getMaxValue());
+            assertEquals(empty, board.getEmptyPositions().size());
+        }
+    }
 }
