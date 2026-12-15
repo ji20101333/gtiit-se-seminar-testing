@@ -303,8 +303,7 @@ public final class Board {
             throw new IllegalArgumentException("Cell cannot be null");
         }
         grid[row][col] = cell;
-        // Keep the largest value up to date
-        maxValue = Math.max(maxValue, cell.getValue());
+        recomputeDerivedValues();
     }
 
     /**
