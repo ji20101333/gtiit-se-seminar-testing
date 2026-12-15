@@ -1,6 +1,6 @@
 # Lab 2 report: Property-Based Testing and Random Test Generation
 
-Team members:
+Team members: Yuechen Ji (999019664), Zihan Li (999019763)
 
 ## 1. Randoop runs
 
@@ -10,7 +10,11 @@ Team members:
 | `randoop-v2` | yes | 1555 | 79 | 671 | 3 (copy constructor, `moveRight`, `setCell`) |
 | After the fixes (`lab2-final`) | yes | 2000 | 0 | 1024 | 0 |
 
-In `randoop-v1`, the 795 regression tests are 20,439 lines in total: 5 to 162 lines per test, 18 lines for the median test, 23.7 on average. They record return values and object state with `assertTrue` (5,019 times), `assertEquals` (791), `assertNotNull` (165) and `fail` (214), and the expected exceptions described below. There is no `ErrorTest` file: without a real `repOK()`, no generated sequence violated a contract that Randoop checks (equality, hash code, `toString`, unexpected exceptions).
+The sequence counts for `randoop-v1` (1,804) and `randoop-v2` (1,555) are below the script's `--generated-limit=2000` because that limit is a ceiling, not a fixed target: `scripts/run-randoop.sh` passes only `--generated-limit`, and Randoop 4.3.4 also applies its default `--time-limit=100` seconds, stopping at whichever limit is reached first. On a slower or busier run the time limit is hit before 2,000 sequences are generated; the post-fix run reached the full 2,000. The number of output tests is further reduced by Randoop's pruning of invalid, subsumed and flaky sequences (for example 1,804 sequences yielded 795 regression tests).
+
+Tag naming: this repository holds both labs on the `JYC` branch. Lab1 already uses the tags `fixed` and `final` (pointing at its own commits `906c6d2` and `2c6307d`), so Lab2's corresponding phase tags are named `lab2-fixed` (`08f4b86`, after Fix #17) and `lab2-final` (`558da2d`, Phase 5) to avoid overwriting Lab1's tags. The `randoop-v1`, `randoop-v2` and `properties` tags are Lab2-specific.
+
+In `randoop-v1`, the two generated files (`RegressionTest0.java` and `RegressionTest1.java`) total 20,439 lines including package/import declarations, class headers, blank lines and comments. Measured per test method body (from `public void testN(` to its closing brace), the 795 regression tests range from 5 to 162 lines, with a median of 18 and a mean of 23.7 (18,803 method-body lines / 795); dividing the whole-file total by 795 gives about 25.7, a different measure that includes the shared file overhead. They record return values and object state with `assertTrue` (5,019 times), `assertEquals` (791), `assertNotNull` (165) and `fail` (214), and the expected exceptions described below. There is no `ErrorTest` file: without a real `repOK()`, no generated sequence violated a contract that Randoop checks (equality, hash code, `toString`, unexpected exceptions).
 
 Exceptions that Randoop recorded as expected in `randoop-v1`, and whether the specification really allows them:
 
@@ -76,7 +80,7 @@ uniform small values {0, 2, 4, 8, 16, 32}, 10% sparse, 10% full, 10% winning, 10
 (a full 2/4 checkerboard) and 10% with a horizontally adjacent pair of 1024 or 2048 tiles.
 The measurements after the change show that the interesting situations now come up often:
 48.4% full grids, 43.9% winning grids, 13.9% losing grids and 13.1% grids with an adjacent
-1024 pair, while 0.7% are completely empty and every size 1..10 appears.
+1024 pair, while 0.7% are completely empty and every size 1..10 appears. The size range is deliberately bounded at 1..10: it spans boards smaller than, equal to, and larger than the default 4x4, and `Board` has no size-specific logic branches, so sizes above 10 would add no new behavioural coverage. Larger dense boards also raise the risk of `int` score overflow (the score field is an `int` and `repOK()` requires it to stay non-negative) and increase property-test runtime, so the generator keeps sizes at 1..10 while still covering all 31 legal cell values and every structural mode (full, winning, losing, sparse, adjacent high tiles).
 
 **Shrinking.** `GridGenerator.doShrink` offers, in order: a smaller square (drop the last
 row and column), an empty grid of the same size, a copy with one non-empty cell set to 0

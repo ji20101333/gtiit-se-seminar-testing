@@ -1,6 +1,6 @@
 # Lab report: Testing and Debugging 2048
 
-Team members:
+Team members: Yuechen Ji (999019664), Zihan Li (999019763)
 
 ## 1. Metrics
 
@@ -12,6 +12,8 @@ Fill in one row per stage. Use the figures for `Cell` and `Board` (the reports e
 | After improving coverage (`tests-v2`) | 111 / 138 | 100.0% / 100.0% | 99.8% / 99.4% | n/a | n/a |
 | After fixing bugs (`fixed`) | 138 / 138 | 100.0% / 100.0% | 100.0% / 100.0% | 90% (26/29) | 95% (179/189) |
 | Final (`final`) | 138 / 138 | 100.0% / 100.0% | 100.0% / 100.0% | 90% (26/29) | 95% (179/189) |
+
+Notes on the metrics. (1) The Board coverage rise from `tests-v1` (99.4% instruction / 98.8% branch) to `tests-v2` (99.8% / 99.4%) is real but does not come from new assertions: in `tests-v1` the test `constructorsRejectNonPositiveSizes` fails at its first `assertThrows(new Board(0, ...))` because of bug #2, which aborts the method before its `new Board(-1)` / `new Board(-4)` assertions run, leaving the `size < 0` throw at Board line 103 uncovered. The test added in `tests-v2` (`constructorsRejectNegativeSizes`) exercises exactly those negative-size paths, so the previously-aborted code is now executed; its assertions are a subset of the existing test, so it adds execution coverage rather than new specification checks. (2) The mutation scores above are PIT's HTML mutation score, which counts `TIMED_OUT` mutants as detected and includes the inner class `Board$Position` in Board's total (189 = 188 for `Board` + 1 for `Board$Position`). Counting only `KILLED` mutants over all generated mutants gives Cell 26/29 = 89.7% and Board 175/189 = 92.6%; both figures still exceed the 85% target.
 
 ## 2. Bugs found
 
@@ -45,7 +47,7 @@ Fill in one row per stage. Use the figures for `Cell` and `Board` (the reports e
 | `Cell` | 92 | `mergeWith`: changed conditional boundary (`mergedValue > Integer.MAX_VALUE` to `>=`) | Equivalent | `mergedValue` is `2L * value`, an even number (twice a power of two), and `Integer.MAX_VALUE` is odd, so the equality case can never occur. |
 | `Cell` | 123 | `hashCode`: replaced int return with 0 | Equivalent | As for `Board.hashCode`, the constant hash 0 is consistent with `equals` and satisfies the specification. |
 
-PIT also timed out on three mutants that negate the `while (merged.size() < size)` loops in `moveLeft`, `moveUp` and `moveDown`; the negated conditions create an infinite loop. PIT counts timeouts as detected mutants, so they are not in the surviving table above.
+PIT also timed out on four mutants that negate the `while (merged.size() < size)` loops in `moveLeft`, `moveRight`, `moveUp` and `moveDown` (Board lines 408, 454, 496 and 542). Negating `<` to `>=` makes the loop keep appending `Cell.EMPTY` whenever `merged.size() == size` (for example a full row or column with no merge), so the loop never terminates and PIT reports a timeout. PIT counts timeouts as detected mutants, so they are not in the surviving table above. These are distinct from the four `changed conditional boundary` survivors at the same lines (`<` to `<=`), which only append one extra `Cell.EMPTY` that the write-back never reads and are therefore equivalent.
 
 ## 4. Reflection
 
