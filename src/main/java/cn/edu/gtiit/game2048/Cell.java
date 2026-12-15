@@ -42,8 +42,8 @@ public final class Cell {
      *                                  but not a power of two greater than or equal to 2
      */
     public Cell(int value) {
-        // Negative values have more than one bit set, so the bit count rejects them too
-        if (value != 0 && (value == 1 || Integer.bitCount(value) != 1)) {
+        // 0 is valid; every other valid value is a power of two of at least 2
+        if (value != 0 && (value < 2 || Integer.bitCount(value) != 1)) {
             throw new IllegalArgumentException("Cell value must be 0 or a power of two >= 2: " + value);
         }
         this.value = value;
@@ -76,8 +76,8 @@ public final class Cell {
      * @throws NullPointerException if {@code other} is {@code null}
      */
     public boolean canMergeWith(Cell other) {
-        // TODO (Lab 1): paste your implementation of this method from Lab 1.
-        throw new UnsupportedOperationException("TODO: Cell.canMergeWith");
+        Objects.requireNonNull(other, "other cannot be null");
+        return !isEmpty() && value == other.value;
     }
 
     /**
@@ -92,8 +92,15 @@ public final class Cell {
      *                                  {@link #MAX_VALUE}
      */
     public Cell mergeWith(Cell other) {
-        // TODO (Lab 1): paste your implementation of this method from Lab 1.
-        throw new UnsupportedOperationException("TODO: Cell.mergeWith");
+        Objects.requireNonNull(other, "other cannot be null");
+        if (!canMergeWith(other)) {
+            throw new IllegalArgumentException("Cells cannot merge: " + this + " and " + other);
+        }
+        long mergedValue = 2L * value;
+        if (mergedValue > MAX_VALUE) {
+            throw new IllegalArgumentException("Merged value would be greater than MAX_VALUE: " + mergedValue);
+        }
+        return new Cell((int) mergedValue);
     }
 
     /**
@@ -104,8 +111,7 @@ public final class Cell {
      */
     @CheckRep
     public boolean repOK() {
-        // TODO (Lab 2): check the representation invariant stated in the class documentation.
-        return true;
+        return value == 0 || (value >= 2 && Integer.bitCount(value) == 1);
     }
 
     /**

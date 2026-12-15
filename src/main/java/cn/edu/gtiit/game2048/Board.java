@@ -38,9 +38,20 @@ import randoop.CheckRep;
  * ({@link #hasEmptyCells()}, {@link #isFull()}, {@link #getMaxValue()},
  * {@link #isWinningBoard()} and {@link #isLosingBoard()}) do not scan the grid.
  *
- * <p>Representation invariant: TODO (Lab 2). Write it here, and check it in
- * {@link #repOK()}. It must include everything that the documentation of the fields
- * promises, and anything else that holds for every valid board.
+ * <p>Representation invariant:
+ * <ul>
+ *   <li>{@code size > 0}.</li>
+ *   <li>{@code grid} is non-null and has exactly {@code size} rows; every row is non-null
+ *       and has exactly {@code size} cells.</li>
+ *   <li>Every cell in {@code grid} is non-null and satisfies {@link Cell#repOK()}.</li>
+ *   <li>{@code random} is non-null.</li>
+ *   <li>{@code score >= 0} and {@code score} is a multiple of 4: the score starts at 0 and
+ *       only increases by the value of a merged tile, which is a power of two of at least
+ *       4.</li>
+ *   <li>{@code emptyCount} equals the number of empty cells in {@code grid}.</li>
+ *   <li>{@code maxValue} equals the largest value in {@code grid}, or 0 if every cell is
+ *       empty.</li>
+ * </ul>
  *
  * <p>This class is not thread-safe.
  */
@@ -164,6 +175,7 @@ public final class Board {
         this.random = other.random;
         this.score = other.score;
         this.emptyCount = other.emptyCount;
+        this.maxValue = other.maxValue;
         this.grid = new Cell[size][];
         for (int r = 0; r < size; r++) {
             this.grid[r] = other.grid[r].clone();
@@ -291,8 +303,7 @@ public final class Board {
             throw new IllegalArgumentException("Cell cannot be null");
         }
         grid[row][col] = cell;
-        // Keep the largest value up to date
-        maxValue = Math.max(maxValue, cell.getValue());
+        recomputeDerivedValues();
     }
 
     /**
@@ -313,8 +324,15 @@ public final class Board {
      * @return a new set with the position of every empty cell (empty if the board is full)
      */
     public Set<Position> getEmptyPositions() {
-        // TODO (Lab 1): paste your implementation of this method from Lab 1.
-        throw new UnsupportedOperationException("TODO: Board.getEmptyPositions");
+        Set<Position> empty = new HashSet<>();
+        for (int r = 0; r < size; r++) {
+            for (int c = 0; c < size; c++) {
+                if (grid[r][c].isEmpty()) {
+                    empty.add(new Position(r, c));
+                }
+            }
+        }
+        return empty;
     }
 
     /**
@@ -323,10 +341,7 @@ public final class Board {
      * @return {@code true} if some cell is empty
      */
     public boolean hasEmptyCells() {
-        // TODO (Lab 1): paste your implementation of this method from Lab 1.
-        // Lab 2 change: the board now keeps emptyCount up to date (see the class
-        // documentation), so read emptyCount instead of scanning the grid.
-        throw new UnsupportedOperationException("TODO: Board.hasEmptyCells");
+        return emptyCount > 0;
     }
 
     /**
@@ -335,10 +350,7 @@ public final class Board {
      * @return {@code true} if no cell is empty
      */
     public boolean isFull() {
-        // TODO (Lab 1): paste your implementation of this method from Lab 1.
-        // Lab 2 change: the board now keeps emptyCount up to date (see the class
-        // documentation), so read emptyCount instead of scanning the grid.
-        throw new UnsupportedOperationException("TODO: Board.isFull");
+        return emptyCount == 0;
     }
 
     /**
@@ -347,10 +359,7 @@ public final class Board {
      * @return the largest cell value, or 0 if every cell is empty
      */
     public int getMaxValue() {
-        // TODO (Lab 1): paste your implementation of this method from Lab 1.
-        // Lab 2 change: the board now keeps maxValue up to date (see the class
-        // documentation), so read maxValue instead of scanning the grid.
-        throw new UnsupportedOperationException("TODO: Board.getMaxValue");
+        return maxValue;
     }
 
     /**
@@ -360,10 +369,7 @@ public final class Board {
      *         {@link #WINNING_VALUE}
      */
     public boolean isWinningBoard() {
-        // TODO (Lab 1): paste your implementation of this method from Lab 1.
-        // Lab 2 change: the board now keeps maxValue up to date (see the class
-        // documentation), so read maxValue instead of scanning the grid.
-        throw new UnsupportedOperationException("TODO: Board.isWinningBoard");
+        return maxValue >= WINNING_VALUE;
     }
 
     /**
@@ -400,8 +406,13 @@ public final class Board {
      * @throws NullPointerException if {@code direction} is {@code null}
      */
     public boolean move(Direction direction) {
-        // TODO (Lab 1): paste your implementation of this method from Lab 1.
-        throw new UnsupportedOperationException("TODO: Board.move");
+        Objects.requireNonNull(direction, "direction cannot be null");
+        return switch (direction) {
+            case UP -> moveUp();
+            case DOWN -> moveDown();
+            case LEFT -> moveLeft();
+            case RIGHT -> moveRight();
+        };
     }
 
     // ======================= MOVES =======================
@@ -431,7 +442,7 @@ public final class Board {
             int i = 0;
             while (i < tiles.size()) {
                 if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))
-                        && tiles.get(i).getValue() < WINNING_VALUE / 2) {
+                        && tiles.get(i).getValue() < Cell.MAX_VALUE) {
                     Cell mergedCell = tiles.get(i).mergeWith(tiles.get(i + 1));
                     merged.add(mergedCell);
                     score += mergedCell.getValue();
@@ -479,11 +490,13 @@ public final class Board {
             List<Cell> merged = new ArrayList<>();
             int i = 0;
             while (i < tiles.size()) {
-                if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))) {
+                if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))
+                        && tiles.get(i).getValue() < Cell.MAX_VALUE) {
                     Cell mergedCell = tiles.get(i).mergeWith(tiles.get(i + 1));
                     merged.add(mergedCell);
                     score += mergedCell.getValue();
                     emptyCount++;
+                    maxValue = Math.max(maxValue, mergedCell.getValue());
                     i += 2;
                 } else {
                     merged.add(tiles.get(i));
@@ -522,7 +535,8 @@ public final class Board {
             boolean lastWasMerged = false;
             for (Cell tile : tiles) {
                 int last = merged.size() - 1;
-                if (last >= 0 && !lastWasMerged && merged.get(last).canMergeWith(tile)) {
+                if (last >= 0 && !lastWasMerged && merged.get(last).canMergeWith(tile)
+                        && merged.get(last).getValue() < Cell.MAX_VALUE) {
                     Cell mergedCell = merged.get(last).mergeWith(tile);
                     merged.set(last, mergedCell);
                     score += mergedCell.getValue();
@@ -570,7 +584,8 @@ public final class Board {
             List<Cell> merged = new ArrayList<>();
             int i = 0;
             while (i < tiles.size()) {
-                if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))) {
+                if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))
+                        && tiles.get(i).getValue() < Cell.MAX_VALUE) {
                     Cell mergedCell = tiles.get(i).mergeWith(tiles.get(i + 1));
                     merged.add(mergedCell);
                     score += mergedCell.getValue();
@@ -610,7 +625,7 @@ public final class Board {
         }
         // Sort the positions so that a seeded Random always picks the same cell
         empty.sort(Comparator.comparingInt(Position::row).thenComparingInt(Position::col));
-        Position position = empty.get(random.nextInt(empty.size() - 1));
+        Position position = empty.get(random.nextInt(empty.size()));
         int value = random.nextInt(10) > 8 ? 4 : 2;
         grid[position.row()][position.col()] = new Cell(value);
         emptyCount--;
@@ -628,8 +643,36 @@ public final class Board {
      */
     @CheckRep
     public boolean repOK() {
-        // TODO (Lab 2): check the representation invariant of the board.
-        return true;
+        if (size <= 0) {
+            return false;
+        }
+        if (grid == null || grid.length != size) {
+            return false;
+        }
+        if (random == null) {
+            return false;
+        }
+        if (score < 0 || score % 4 != 0) {
+            return false;
+        }
+        int countedEmpty = 0;
+        int countedMax = 0;
+        for (int r = 0; r < size; r++) {
+            if (grid[r] == null || grid[r].length != size) {
+                return false;
+            }
+            for (int c = 0; c < size; c++) {
+                Cell cell = grid[r][c];
+                if (cell == null || !cell.repOK()) {
+                    return false;
+                }
+                if (cell.isEmpty()) {
+                    countedEmpty++;
+                }
+                countedMax = Math.max(countedMax, cell.getValue());
+            }
+        }
+        return countedEmpty == emptyCount && countedMax == maxValue;
     }
 
     // ======================= OBJECT METHODS =======================
@@ -646,7 +689,7 @@ public final class Board {
         if (this == o) {
             return true;
         }
-        if (o == null) {
+        if (o == null || getClass() != o.getClass()) {
             return false;
         }
         Board other = (Board) o;
