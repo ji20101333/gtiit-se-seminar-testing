@@ -42,8 +42,8 @@ public final class Cell {
      *                                  but not a power of two greater than or equal to 2
      */
     public Cell(int value) {
-        // Negative values have more than one bit set, so the bit count rejects them too
-        if (value != 0 && (value == 1 || Integer.bitCount(value) != 1)) {
+        // 0 is valid; every other valid value is a power of two of at least 2
+        if (value != 0 && (value < 2 || Integer.bitCount(value) != 1)) {
             throw new IllegalArgumentException("Cell value must be 0 or a power of two >= 2: " + value);
         }
         this.value = value;
