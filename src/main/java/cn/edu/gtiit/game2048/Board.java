@@ -442,7 +442,7 @@ public final class Board {
             int i = 0;
             while (i < tiles.size()) {
                 if (i + 1 < tiles.size() && tiles.get(i).canMergeWith(tiles.get(i + 1))
-                        && tiles.get(i).getValue() < WINNING_VALUE / 2) {
+                        && tiles.get(i).getValue() < Cell.MAX_VALUE) {
                     Cell mergedCell = tiles.get(i).mergeWith(tiles.get(i + 1));
                     merged.add(mergedCell);
                     score += mergedCell.getValue();
