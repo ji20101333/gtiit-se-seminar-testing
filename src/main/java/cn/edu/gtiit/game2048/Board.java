@@ -685,7 +685,7 @@ public final class Board {
         if (this == o) {
             return true;
         }
-        if (o == null) {
+        if (o == null || getClass() != o.getClass()) {
             return false;
         }
         Board other = (Board) o;
