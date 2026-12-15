@@ -206,4 +206,15 @@ class CellTest {
             assertTrue(cell.repOK());
         }
     }
+
+    @Nested
+    @DisplayName("Lab 2 regressions")
+    class Lab2Regressions {
+
+        @Test
+        @DisplayName("#10: the constructor rejects Integer.MIN_VALUE")
+        void constructorRejectsIntegerMinValue() {
+            assertThrows(IllegalArgumentException.class, () -> new Cell(Integer.MIN_VALUE));
+        }
+    }
 }

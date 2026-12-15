@@ -1489,4 +1489,97 @@ class BoardTest {
             assertEquals(empty, board.getEmptyPositions().size());
         }
     }
+
+    @Nested
+    @DisplayName("Lab 2 regressions")
+    class Lab2Regressions {
+
+        @Test
+        @DisplayName("#11: equals returns false for an object of another class")
+        void equalsReturnsFalseForAnotherType() {
+            Board board = Board.of(new int[][]{{2}});
+            assertFalse(board.equals("board"));
+            assertFalse(board.equals(new Object()));
+        }
+
+        @Test
+        @DisplayName("#12: addRandomTile fills the only empty cell")
+        void addRandomTileFillsTheOnlyEmptyCell() {
+            Board board = Board.of(new int[][]{{2, 4}, {8, 0}}, new Random(9));
+            assertTrue(board.addRandomTile());
+            assertTrue(board.isFull());
+            int value = board.getCell(1, 1).getValue();
+            assertTrue(value == 2 || value == 4);
+            assertEquals(0, board.getScore());
+        }
+
+        @Test
+        @DisplayName("#12: addRandomTile can choose the last empty position")
+        void addRandomTileCanChooseTheLastEmptyPosition() {
+            int chosenLast = 0;
+            for (long seed = 0; seed < 200; seed++) {
+                Board board = Board.of(new int[][]{{0, 2}, {4, 0}}, new Random(seed));
+                assertTrue(board.addRandomTile());
+                if (!board.getCell(1, 1).isEmpty()) {
+                    chosenLast++;
+                }
+            }
+            assertTrue(chosenLast > 0, "the last empty position was never chosen");
+        }
+
+        @Test
+        @DisplayName("#13: the copy constructor copies maxValue")
+        void copyConstructorCopiesMaxValue() {
+            Board original = Board.of(new int[][]{{2, 4}, {8, 16}});
+            Board copy = new Board(original);
+            assertEquals(original.getMaxValue(), copy.getMaxValue());
+            assertTrue(copy.repOK());
+        }
+
+        @Test
+        @DisplayName("#14: setCell keeps emptyCount and maxValue up to date")
+        void setCellKeepsTheDerivedValuesUpToDate() {
+            Board board = Board.of(new int[][]{{2, 4}, {8, 16}});
+            board.setCell(1, 1, Cell.EMPTY);
+            assertTrue(board.hasEmptyCells());
+            assertFalse(board.isFull());
+            assertEquals(1, board.getEmptyPositions().size());
+            assertEquals(8, board.getMaxValue());
+            assertTrue(board.repOK());
+        }
+
+        @Test
+        @DisplayName("#15: moveRight updates maxValue when a merge creates a new largest tile")
+        void moveRightUpdatesMaxValue() {
+            Board board = Board.of(new int[][]{{1024, 1024}, {0, 0}});
+            assertTrue(board.moveRight());
+            assertEquals(2048, board.getMaxValue());
+            assertTrue(board.isWinningBoard());
+            assertTrue(board.repOK());
+        }
+
+        @Test
+        @DisplayName("#16: moveLeft merges two 1024 tiles into 2048")
+        void moveLeftMerges1024Tiles() {
+            Board board = Board.of(new int[][]{{1024, 1024}, {0, 0}});
+            assertTrue(board.moveLeft());
+            assertEquals(new Cell(2048), board.getCell(0, 0));
+            assertEquals(2048, board.getScore());
+            assertEquals(2048, board.getMaxValue());
+            assertTrue(board.repOK());
+        }
+
+        @Test
+        @DisplayName("#17: moves do not throw when two MAX_VALUE tiles collide")
+        void movesDoNotThrowOnTwoMaxTiles() {
+            int max = Cell.MAX_VALUE;
+            for (Board.Direction direction : Board.Direction.values()) {
+                Board board = Board.of(new int[][]{{max, max}, {max, max}});
+                int[][] before = valuesOf(board);
+                assertDoesNotThrow(() -> board.move(direction), "moving " + direction);
+                assertArrayEquals(before, valuesOf(board));
+                assertTrue(board.repOK());
+            }
+        }
+    }
 }
